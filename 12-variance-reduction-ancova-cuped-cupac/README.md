@@ -197,3 +197,6 @@ The 5-fold cross-fitted model reaches the same corr² (0.77) without any histori
 - ← [11 Split-plot](../11-split-plot-and-repeated-measures/): cluster-randomized A/B tests are split plots.
 - ↔ [13 Adaptive experiments](../13-adaptive-experiments-bandits/): the other way to spend fewer units on an
   experiment, by sending fewer of them to arms that are losing.
+- → [14 Online A/B testing](../14-online-ab-testing/): where variance reduction sits among the other problems of
+  online tests; the [surrogate index](../14-online-ab-testing/05-metric-alignment-surrogate-index/) is the
+  post-treatment cousin of CUPAC.
