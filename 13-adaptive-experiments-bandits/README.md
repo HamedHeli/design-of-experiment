@@ -227,3 +227,6 @@ uniformly) both cost; the minimum is in between, and where it lies depends on th
   the final comparison loses.
 - ↔ [12 CUPED/CUPAC](../12-variance-reduction-ancova-cuped-cupac/): two ways to spend fewer units on an
   experiment. Variance reduction makes each unit more informative; a bandit sends fewer units to bad arms.
+- ↔ [14 Online A/B testing](../14-online-ab-testing/): the fixed-allocation alternative, and the
+  [surrogate index](../14-online-ab-testing/05-metric-alignment-surrogate-index/) example uses an exploration
+  algorithm as its treatment.

@@ -1,10 +1,12 @@
 # Design of experiments: a knowledge graph of STAT 404 + modern online experimentation
 
 Notes and code for **STAT 404, Design and Analysis of Experiments** (UBC, course notes by W. J. Welch,
-version of August 2025), plus two folders that the notes do not cover: **ANCOVA, CUPED and CUPAC**, the
-covariate-adjustment methods behind modern online A/B testing, and **multi-armed bandits** (the
+version of August 2025), plus three folders that the notes do not cover: **ANCOVA, CUPED and CUPAC**, the
+covariate-adjustment methods behind modern online A/B testing; **multi-armed bandits** (the
 exploration/exploitation trade-off, epsilon-greedy and Thompson sampling) for experiments that adapt their
-allocation as data arrive.
+allocation as data arrive; and **online A/B testing** end to end: power and ratio metrics, sample ratio
+mismatch, peeking and sequential tests, interference, metric alignment with the surrogate index, novelty
+effects, and guardrails and ramping.
 
 Every design or analysis method in the notes lives in exactly one topic folder. Each folder's README has the
 chapter sections it comes from, an explanation of every method in my own words (what it estimates, how the
@@ -47,6 +49,7 @@ flowchart LR
     subgraph N["Beyond the notes"]
         VR["12 ANCOVA · CUPED · CUPAC<br/>covariate adjustment for A/B tests"]
         MAB["13 Adaptive experiments<br/>explore vs exploit · ε-greedy · Thompson"]
+        AB["14 Online A/B testing<br/>interference · surrogate index · novelty<br/>guardrails · SRM · sequential tests"]
     end
 
     BA -- "every test is estimate / SE" --> LM
@@ -72,6 +75,11 @@ flowchart LR
     CRD -- "equal allocation = pure exploration" --> MAB
     CM -- "known assignment probabilities" --> MAB
     VR -- "fewer units: sharper units vs fewer bad arms" --- MAB
+    CRD -- "the two-arm test is a CRD" --> AB
+    CM -- "randomization unit = estimand" --> AB
+    SP -- "cluster randomization against interference" --> AB
+    VR -- "variance reduction in every test" --> AB
+    MAB -- "adapt the allocation or fix it" --- AB
 
     click BA "basics-variance-and-standard-errors/" "Basics"
     click I "00-introduction-and-principles/" "Introduction"
@@ -88,6 +96,7 @@ flowchart LR
     click SP "11-split-plot-and-repeated-measures/" "Split-plot"
     click VR "12-variance-reduction-ancova-cuped-cupac/" "ANCOVA, CUPED, CUPAC"
     click MAB "13-adaptive-experiments-bandits/" "Bandits"
+    click AB "14-online-ab-testing/" "Online A/B testing"
 ```
 
 New to the statistics? Start with [Basics](basics-variance-and-standard-errors/): variance vs standard deviation
@@ -115,6 +124,7 @@ If the nodes are not clickable in your viewer (GitHub sometimes disables Mermaid
 | [11 Split-plot and repeated measures](11-split-plot-and-repeated-measures/) | 12 | whole-plot and sub-plot factors, two error strata, repeated measures | [`split_plot.py`](11-split-plot-and-repeated-measures/split_plot.py) |
 | [12 ANCOVA, CUPED, CUPAC](12-variance-reduction-ancova-cuped-cupac/) | beyond the notes (10.6) | ANCOVA, Lin's estimator, CUPED, CUPAC with historical and cross-fitted models, cluster-robust SEs for cluster-randomized and session-level tests | [`ancova.py`](12-variance-reduction-ancova-cuped-cupac/ancova.py), [`cuped.py`](12-variance-reduction-ancova-cuped-cupac/cuped.py), [`cupac.py`](12-variance-reduction-ancova-cuped-cupac/cupac.py), [`cluster_randomized.py`](12-variance-reduction-ancova-cuped-cupac/cluster_randomized.py) |
 | [13 Adaptive experiments: bandits](13-adaptive-experiments-bandits/) | beyond the notes | exploration/exploitation trade-off, regret, epsilon-greedy (fixed and decaying), Thompson sampling, UCB1, bias and precision after adaptive allocation | [`bandits.py`](13-adaptive-experiments-bandits/bandits.py) |
+| [14 Online A/B testing](14-online-ab-testing/) | beyond the notes | seven parts: power, MDE and the delta method for ratio metrics; SRM and A/A tests; peeking, group sequential boundaries and always-valid p-values; interference (marketplace and network spillovers, cluster randomization); metric alignment with the surrogate index and long-term holdouts; novelty and primacy effects; guardrails, non-inferiority and staged ramps | one script per part, e.g. [`surrogate_index.py`](14-online-ab-testing/05-metric-alignment-surrogate-index/surrogate_index.py), [`interference.py`](14-online-ab-testing/04-interference/interference.py) |
 
 Chapter 13 of the notes holds exercise solutions and has no folder.
 
@@ -133,6 +143,9 @@ it costs*:
 - **Units given a worse treatment** (13): a fixed design keeps sending units to arms that are clearly losing;
   a bandit shifts them to the leader as evidence comes in, at the cost of a less precise, biased final
   comparison.
+- **Validity at scale** (14): online, runs are cheap and `N` is huge, so power is rarely the problem; what goes
+  wrong is interference between users, a short-term metric that misleads about the long term, novelty
+  spikes, and shipping harm before it is detected.
 - **Wrong error term** (10, 11): when randomization happens at two levels, there are two noise levels, and each
   comparison must be judged against its own.
 
@@ -157,11 +170,11 @@ Each folder lists its own gaps. Four themes recur often enough to plan study aro
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python 05-two-level-factorials/two_level.py                 # any file runs on its own and prints its results
-python -m pytest -q                                          # 34 checks against statsmodels, scipy, enumeration and closed forms
+python -m pytest -q                                          # 41 checks against statsmodels, scipy, enumeration and closed forms
 ```
 
 Every script finishes in a few seconds on a laptop CPU except `robust_se.py` (~20 s), `cupac.py` (~25 s: it fits
-gradient-boosted trees), `cluster_randomized.py` (~50 s) and `bandits.py` (~10 s). Results quoted in the topic READMEs come from these scripts with their fixed random seeds.
+gradient-boosted trees), `cluster_randomized.py` (~50 s) and `bandits.py` (~10 s); the folder-14 scripts take 1–3 s each. Results quoted in the topic READMEs come from these scripts with their fixed random seeds.
 
 ## Layout
 
@@ -182,6 +195,7 @@ gradient-boosted trees), `cluster_randomized.py` (~50 s) and `bandits.py` (~10 s
 ├── 11-split-plot-and-repeated-measures/
 ├── 12-variance-reduction-ancova-cuped-cupac/
 ├── 13-adaptive-experiments-bandits/
+├── 14-online-ab-testing/                    overview README + 7 parts (01-power … 07-guardrails), each README + .py
 ├── tests/test_models.py                     correctness checks for every implementation
 └── requirements.txt
 ```
