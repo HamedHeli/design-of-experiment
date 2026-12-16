@@ -32,6 +32,13 @@ and underneath them sit the questions every online test must get right before an
 | Can I get the same answer with fewer users? | [12 CUPED and CUPAC](../12-variance-reduction-ancova-cuped-cupac/) |
 | Should the allocation adapt while the test runs? | [13 Bandits](../13-adaptive-experiments-bandits/) |
 
+and on top of them, reading the results:
+
+| Question | Folder |
+| --- | --- |
+| Which metrics does a search or recommendation test report, and what role does each play? Why can CTR rise while reformulation rises and conversion falls? | [14.08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) |
+| Some metrics went up, others down. What do I do? (SRM, significance, CIs vs a practical threshold, novelty, root cause, decision) | [14.09 Mixed results playbook](09-mixed-results-playbook/) |
+
 ```mermaid
 flowchart LR
     subgraph F["Foundations"]
@@ -46,6 +53,10 @@ flowchart LR
         N["14.06 Novelty<br/>exposure-age curves"]
         G["14.07 Guardrails<br/>ramping"]
     end
+    subgraph R["Reading the results"]
+        MT["14.08 Metrics<br/>CTR · reformulation · dwell"]
+        MX["14.09 Mixed results<br/>problem → root cause"]
+    end
     P -- "A/A tests check the SE" --> T
     V -- "smaller σ², smaller N" --> P
     Q -- "every ramp check is a look" --> G
@@ -53,6 +64,10 @@ flowchart LR
     N -- "novelty breaks surrogacy" --> M
     M -- "index decides the ramp;<br/>holdout validates it" --> G
     I -- "cluster designs cost power" --> P
+    MT -- "metric roles · conflict patterns" --> MX
+    T -- "step 1: trust" --> MX
+    N -- "step 4: time" --> MX
+    M -- "drivers vs goal" --- MT
 
     click P "01-power-and-ratio-metrics/" "Power"
     click T "02-trustworthiness-srm-and-aa/" "Trustworthiness"
@@ -62,6 +77,8 @@ flowchart LR
     click M "05-metric-alignment-surrogate-index/" "Surrogate index"
     click N "06-novelty-and-time-dynamics/" "Novelty"
     click G "07-guardrails-and-ramping/" "Guardrails"
+    click MT "08-metrics-search-and-recommendations/" "Metrics"
+    click MX "09-mixed-results-playbook/" "Mixed results"
 ```
 
 ## The four hard problems, in brief
@@ -110,7 +127,9 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 4. **Analyse** at 50%. CUPED for variance ([12](../12-variance-reduction-ancova-cuped-cupac/)), delta method for
    ratio metrics, the exposure-age curve for novelty ([14.06](06-novelty-and-time-dynamics/)), the surrogate index
    for the long-term effect ([14.05](05-metric-alignment-surrogate-index/)).
-5. **Decide and ship**, keeping a long-term holdout for big changes; compare realized with predicted effects
+5. **Read conflicting metrics** as symptoms: check trust, noise, size and time, then find the one mechanism
+   that explains them ([14.08](08-metrics-search-and-recommendations/), [14.09](09-mixed-results-playbook/)).
+6. **Decide and ship**, keeping a long-term holdout for big changes; compare realized with predicted effects
    after 1–3 months, and feed the result back into the next index.
 
 ## Code in this folder
@@ -124,6 +143,8 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 | [05 Metric alignment: surrogate index](05-metric-alignment-surrogate-index/) | [`surrogate_index.py`](05-metric-alignment-surrogate-index/surrogate_index.py) | ~3 s |
 | [06 Novelty and time dynamics](06-novelty-and-time-dynamics/) | [`novelty.py`](06-novelty-and-time-dynamics/novelty.py) | ~1 s |
 | [07 Guardrails and ramping](07-guardrails-and-ramping/) | [`guardrails.py`](07-guardrails-and-ramping/guardrails.py) | ~1 s |
+| [08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) | [`metrics.py`](08-metrics-search-and-recommendations/metrics.py) | ~2 s |
+| [09 Mixed results playbook](09-mixed-results-playbook/) | [`mixed_results.py`](09-mixed-results-playbook/mixed_results.py) | ~2 s |
 
 Each sub-folder's README explains the method, shows the results of its script and has its own knowledge gap
 and connections. Everything is simulated, with fixed seeds.
