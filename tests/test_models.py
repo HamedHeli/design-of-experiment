@@ -437,3 +437,106 @@ def test_adaptive_allocation_biases_arm_means_downward():
         err[name] = (e.mean(), e.std() / np.sqrt(len(e)))
     assert abs(err["uniform"][0]) < 4 * err["uniform"][1]
     assert err["thompson"][0] < -4 * err["thompson"][1]
+
+
+# 14 online A/B testing ----------------------------------------------------------------------
+AB = "14-online-ab-testing"
+
+
+def test_power_mde_inverts_sample_size_and_delta_method_matches_bootstrap():
+    m = load(f"{AB}/01-power-and-ratio-metrics", "power")
+    sigma = np.sqrt(0.4 * 0.6)
+    for q in (0.5, 0.05):
+        n = m.n_total(sigma, 0.002, q)
+        assert abs(m.mde(sigma, n, q) - 0.002) < 1e-6
+        assert abs(m.power_at(0.002, sigma, n, q) - 0.8) < 1e-3
+    rng = np.random.default_rng(140)
+    c, v = m.simulate_ctr(rng, 5000)
+    r, se = m.ratio_delta(c, v)
+    idx = rng.integers(len(c), size=(2000, len(c)))
+    boot = c[idx].sum(axis=1) / v[idx].sum(axis=1)
+    assert abs(se / boot.std() - 1) < 0.08 and se > 1.3 * m.ratio_naive(c, v)[1]
+
+
+def test_srm_matches_scipy_chisquare_and_flags_selective_loss():
+    m = load(f"{AB}/02-trustworthiness-srm-and-aa", "srm")
+    counts = [50_310, 49_690]
+    chi2, p = m.srm_test(counts)
+    ref = stats.chisquare(counts)
+    assert np.isclose(chi2, ref.statistic) and np.isclose(p, ref.pvalue)
+    chi2, p = m.srm_test([200, 750, 50], [0.2, 0.75, 0.05])
+    ref = stats.chisquare([200, 750, 50], [200, 750, 50])
+    assert np.isclose(p, ref.pvalue)
+    y, w = m.simulate_with_crash(np.random.default_rng(141), 400_000, crash_rate=0.3)
+    assert m.srm_test([(w == 1).sum(), (w == 0).sum()])[1] < 1e-6
+
+
+def test_group_sequential_constants_and_msprt_control_alpha():
+    m = load(f"{AB}/03-peeking-and-sequential-tests", "sequential")
+    # published constants for K = 5, alpha = 0.05 (Jennison & Turnbull 2000, Tables 2.1, 2.3)
+    assert abs(m.group_sequential_constant(5, kind="pocock") - 2.413) < 0.02
+    assert abs(m.group_sequential_constant(5, kind="obf") - 2.040) < 0.02
+    rng = np.random.default_rng(142)
+    d, v, z = m.z_paths(rng, 20_000, 100, 200)
+    assert (np.abs(z) >= 1.96).any(axis=1).mean() > 0.25            # peeking inflates
+    assert (m.always_valid_p(d, v, tau=0.05) <= 0.05).any(axis=1).mean() < 0.05
+
+
+def test_interference_user_randomization_biased_cluster_not():
+    m = load(f"{AB}/04-interference", "interference")
+    rng = np.random.default_rng(143)
+    city, demand, supply = m.market_world(rng, n_cities=200, users_per_city=300)
+    gte = m.market_gte(city, demand, supply, rng)
+    w = (rng.random(city.size) < 0.5).astype(float)
+    d, se = m.user_test(m.marketplace(rng, w, city, demand, supply), w)
+    assert d - gte > 6 * se
+    ests = []
+    for _ in range(40):
+        wc = (rng.random(200) < 0.5).astype(float)[city]
+        ests.append(m.cluster_means_test(m.marketplace(rng, wc, city, demand, supply), wc, city)[0])
+    assert abs(np.mean(ests) - gte) < 4 * np.std(ests) / np.sqrt(40)
+
+
+def test_surrogate_index_logistic_unbiased_and_holdout_flags_novelty():
+    import statsmodels.api as sm
+    m = load(f"{AB}/05-metric-alignment-surrogate-index", "surrogate_index")
+    rng = np.random.default_rng(144)
+    Xh, Sh, Yh = m.historical_data(rng, n=100_000)
+    idx = m.SurrogateIndex().fit(Xh, Sh, Yh)
+    ref = sm.Logit(Yh, idx.design(Xh, Sh)).fit(disp=0).params
+    assert np.allclose(idx.beta, ref, atol=1e-6)
+    scA = m.SCENARIOS["A: assumptions hold"]
+    truth = m.true_effect(scA, rng, n=400_000)
+    X, S, Y, w = m.experiment(rng, scA, n=200_000)
+    est, se = m.surrogate_effect(idx, X, S, w)
+    assert abs(est - truth) < 4 * se
+    single = m.SurrogateIndex([0]).fit(Xh, Sh, Yh)
+    assert m.surrogate_effect(single, X, S, w)[0] < 0 < truth            # one surrogate: wrong sign
+    hA = m.holdout_check(idx, X, S, Y, w)
+    assert np.isclose(hA["gap"], hA["realized"] - hA["predicted"])
+    X, S, Y, w = m.experiment(rng, m.SCENARIOS["B: novelty effect (surrogacy fails)"], n=200_000, share_treated=0.9)
+    assert m.holdout_check(idx, X, S, Y, w)["p_gap"] < 1e-4
+
+
+def test_novelty_exposure_age_fit_recovers_steady_state():
+    m = load(f"{AB}/06-novelty-and-time-dynamics", "novelty")
+    rng = np.random.default_rng(145)
+    n = 40_000
+    u, d, wr, age, y, _ = m.simulate(rng, n, 28, tau0=0.4, tau_inf=0.05, lam=3.0)
+    la = m.lift_by_age(u, wr, age, y, n, 20)
+    p, _ = m.fit_decay(np.arange(21), la[:, 0], la[:, 1])
+    assert abs(p[1] - 0.05) < 0.03 and abs(p[0] - 0.4) < 0.05
+    assert m.user_level_lift(u, wr, y, d < 3, n)[0] > 0.3                # the 3-day dashboard number
+
+
+def test_guardrails_holm_matches_statsmodels_and_ramp_limits_exposure():
+    from statsmodels.stats.multitest import multipletests
+    m = load(f"{AB}/07-guardrails-and-ramping", "guardrails")
+    rng = np.random.default_rng(146)
+    for _ in range(200):
+        p = rng.random(8) ** 3
+        assert np.array_equal(m.holm(p), multipletests(p, 0.05, "holm")[0])
+    assert m.non_inferiority(-0.002, 0.003, 0.01)[1] and not m.non_inferiority(-0.002, 0.006, 0.01)[1]
+    ramp = m.ramp(rng, -0.02, reps=5000)
+    straight = m.ramp(rng, -0.02, stages=((0.5, 1), (0.5, 2), (0.5, 3), (0.5, 7)), reps=5000)
+    assert ramp["exposure"] < 0.3 * straight["exposure"] and ramp["p_complete"] == 0
