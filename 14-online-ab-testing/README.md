@@ -81,6 +81,17 @@ flowchart LR
     click MX "09-mixed-results-playbook/" "Mixed results"
 ```
 
+## The three things most often forgotten: novelty, SRM, CUPED
+
+Each is cheap to plan for at design time and expensive to discover afterwards. Put all three in the design
+document of every experiment.
+
+| | Problem if forgotten | Root cause | What to put in the design | Where |
+| --- | --- | --- | --- | --- |
+| **Novelty / primacy effect** | a 3-day test reports up to 7× the long-run lift (novelty), or kills a change that is good once users adapt (primacy) | users react to newness; a short test mostly sees users in their first days of exposure | run **at least 2 full weeks**; plan the **lift by days since first exposure** (not by calendar day); decide on the steady-state (week 2+) effect; keep a long-term holdout for big changes | [14.06](06-novelty-and-time-dynamics/), worked case in [14.09](09-mixed-results-playbook/) |
+| **Sample ratio mismatch (SRM)** | every metric is biased, often into a convincing "win", and nothing else in the analysis reveals it | users lost or added unevenly between arms: crashes, logging gaps, bot filters, redirects, assignment bugs | state the designed split; run a **χ² SRM test at p < 0.001** on every experiment, overall and by day, platform and browser, **before reading any metric**; if it fails, stop and find the cause | [14.02](02-trustworthiness-srm-and-aa/), step 1 of [14.09](09-mixed-results-playbook/) |
+| **CUPED (variance reduction)** | the test needs 2× more users or time than necessary, so it is underpowered or runs too long | the metric's variance between users is mostly pre-existing differences, not the treatment | log each user's **pre-experiment value of the metric**; analyse `Y − θ(X − X̄)`: variance falls by `1 − ρ²` (ρ = 0.7 halves it); use the reduced variance in the **sample-size calculation**; CUPAC when a model predicts `Y` better than one pre-period metric | [12](../12-variance-reduction-ancova-cuped-cupac/), power in [14.01](01-power-and-ratio-metrics/) |
+
 ## The four hard problems, in brief
 
 ### Interference ([14.04](04-interference/))
@@ -120,8 +131,8 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 ## The lifecycle of one experiment
 
 1. **Design.** Choose the randomization unit (user, or a cluster if interference is likely), the goal metric
-   (or surrogate index), guardrails with margins, the MDE and the sample size; plan full weeks and the look
-   schedule ([14.01](01-power-and-ratio-metrics/), [14.03](03-peeking-and-sequential-tests/), [14.04](04-interference/)).
+   (or surrogate index), guardrails with margins, the MDE and the sample size (after CUPED); plan at least two
+   full weeks for novelty, the SRM check and the look schedule ([14.01](01-power-and-ratio-metrics/), [14.03](03-peeking-and-sequential-tests/), [14.04](04-interference/)).
 2. **Ramp.** 1% → 5% → 25%, with a harm check on guardrails at each stage ([14.07](07-guardrails-and-ramping/)).
 3. **Check trust.** SRM on every day and segment; invariant metrics balanced ([14.02](02-trustworthiness-srm-and-aa/)).
 4. **Analyse** at 50%. CUPED for variance ([12](../12-variance-reduction-ancova-cuped-cupac/)), delta method for

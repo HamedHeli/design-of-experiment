@@ -104,6 +104,12 @@ New to the statistics? Start with [Basics](basics-variance-and-standard-errors/)
 vs standard error, why variances add when you subtract, and pooled vs Welch standard errors, with
 [hand-calculated worked examples](basics-variance-and-standard-errors/worked-examples.md).
 
+Running an A/B test? Start with [14 Online A/B testing](14-online-ab-testing/): its
+[design checklist](14-online-ab-testing/README.md#the-three-things-most-often-forgotten-novelty-srm-cuped) covers the three
+things most often forgotten (the **novelty effect**, the **sample ratio mismatch (SRM) check** and **CUPED** for
+variance reduction), and [14.09](14-online-ab-testing/09-mixed-results-playbook/) walks through reading results
+that disagree.
+
 If the nodes are not clickable in your viewer (GitHub sometimes disables Mermaid links), use the table below.
 
 ## Topics, chapters and code
