@@ -540,3 +540,43 @@ def test_guardrails_holm_matches_statsmodels_and_ramp_limits_exposure():
     ramp = m.ramp(rng, -0.02, reps=5000)
     straight = m.ramp(rng, -0.02, stages=((0.5, 1), (0.5, 2), (0.5, 3), (0.5, 7)), reps=5000)
     assert ramp["exposure"] < 0.3 * straight["exposure"] and ramp["p_complete"] == 0
+
+
+def test_search_metrics_delta_se_and_conflicting_scenarios():
+    m = load(f"{AB}/08-metrics-search-and-recommendations", "metrics")
+    rng = np.random.default_rng(150)
+    y = rng.exponential(1.0, 5000)
+    r, se = m.ratio_delta(y, np.ones_like(y))                          # denominator 1: plain mean and its SE
+    assert np.isclose(r, y.mean()) and np.isclose(se, y.std(ddof=1) / np.sqrt(y.size))
+    n = 40_000
+    ctrl = m.simulate_users(rng, m.user_rates(rng, n), m.CONTROL)
+    a = m.metric_table(ctrl, m.simulate_users(rng, m.user_rates(rng, n), m.SCENARIOS["A: clickbait snippets"]))
+    for k, sign in (("CTR (clicks / query)", 1), ("reformulation rate (/ query)", 1),
+                    ("mean dwell per click (s)", -1), ("conversions per user", -1), ("task success rate", -1)):
+        assert a[k]["diff"] * sign > 0 and a[k]["p"] < 1e-3, k
+    b = m.metric_table(ctrl, m.simulate_users(rng, m.user_rates(rng, n), m.SCENARIOS["B: answers on the results page"]))
+    assert b["CTR (clicks / query)"]["diff"] < 0 < b["task success rate"]["diff"]     # good abandonment
+    aa = m.metric_table(ctrl, m.simulate_users(rng, m.user_rates(rng, n), m.CONTROL))
+    assert sum(r["p"] < 0.001 for r in aa.values()) == 0
+
+
+def test_mixed_results_playbook_checks_and_decision():
+    from statsmodels.stats.multitest import multipletests
+    m = load(f"{AB}/09-mixed-results-playbook", "mixed_results")
+    rng = np.random.default_rng(151)
+    for _ in range(200):
+        p = rng.random(11) ** 3
+        assert np.array_equal(m.holm(p), multipletests(p, 0.05, "holm")[0])
+    assert np.isclose(m.srm_test(50_310, 49_690)[1], stats.chisquare([50_310, 49_690]).pvalue)
+    assert m.classify(0.0, 0.001, 0.01).startswith("flat")
+    assert m.classify(0.0, 0.02, 0.01).startswith("inconclusive")
+    assert m.classify(0.005, 0.001, 0.01) == "real but too small to matter"
+    assert m.classify(0.05, 0.001, 0.01) == "real and practically meaningful"
+    n = 60_000
+    ctrl, trt = m.simulate_weeks(rng, n, False), m.simulate_weeks(rng, n, True)
+    rows = m.analyse(ctrl, trt)["rows"]
+    ctr, succ = rows["CTR (clicks / query)"], rows["task success rate"]
+    assert ctr["time"] == "novelty (fading)" and ctr["lift_w1"] > 2 * ctr["lift_w2"] > 0
+    assert succ["lift_w1"] < 0 < succ["lift_w2"] and succ["time"] == "primacy (recovering)"
+    keep = rng.random(n) > 0.05
+    assert m.analyse(ctrl, [m.subset(w, keep) for w in trt])["decision"].startswith("STOP")
