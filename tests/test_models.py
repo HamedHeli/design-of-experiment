@@ -580,3 +580,71 @@ def test_mixed_results_playbook_checks_and_decision():
     assert succ["lift_w1"] < 0 < succ["lift_w2"] and succ["time"] == "primacy (recovering)"
     keep = rng.random(n) > 0.05
     assert m.analyse(ctrl, [m.subset(w, keep) for w in trt])["decision"].startswith("STOP")
+
+
+GEO = f"{AB}/10-geo-experiments-clustered-variance"
+
+
+def test_geo_ols_matches_order_level_sandwich():
+    m = load(GEO, "geo_variance")
+    r = load("01-linear-models", "robust_se")
+    rng = np.random.default_rng(161)
+    G = 12
+    sizes = rng.poisson(15, G) + 3
+    y, geo, t = m.simulate_orders(rng, sizes, 0.1, beta=0.3)
+    x = rng.normal(size=G)                                   # a geo-level covariate (pre-period metric)
+    Xg = np.column_stack([np.ones(G), t, x])
+    X = Xg[geo]
+    mm, ybar, wss = m.geo_sums(y, geo, G)
+    beta, V = m.geo_ols(Xg, mm, ybar, wss)
+    b, e = r.ols_resid(X, y)
+    assert np.allclose(beta, b)
+    assert np.allclose(V["IID"], r.classic_cov(X, e))
+    assert np.allclose(V["HC1"], r.hc_cov(X, e, "HC1"))
+    for kind in ("CR0", "CR1", "CR2"):
+        assert np.allclose(V[kind], r.cluster_cov(X, e, geo, kind)[0]), kind
+    # the wild bootstrap's observed statistic is the CR1 t
+    _, t_obs = m.wild_cluster_bootstrap_p(Xg, mm, ybar, B=9, rng=rng)
+    assert np.isclose(t_obs, beta[1] / np.sqrt(V["CR1"][1, 1]))
+
+
+def test_design_effect_and_effective_n():
+    m = load(GEO, "geo_variance")
+    rows = m.section_design_effect(np.random.default_rng(162), rho=0.05, n_geos=4000)
+    for row in rows:
+        assert abs(row["simulated"] / row["clustered"] - 1) < 0.1      # sd of a variance ratio ~ sqrt(2/4000)
+    assert np.isclose(m.effective_n(20, 1, 0.05), 20)
+    assert abs(m.effective_n(20, 10 ** 7, 0.05) - 20 / 0.05) < 1e-3     # -> G / rho, not G
+
+
+def test_zero_sum_geo_correlation_and_variance():
+    m = load(GEO, "geo_variance")
+    rng = np.random.default_rng(163)
+    G, mm, gamma = 40_000, 5, 0.8
+    u, geo = m.simulate_zero_sum(rng, G, mm, gamma)
+    U = u.reshape(G, mm)
+    rho_hat = np.corrcoef(U[:, 0], U[:, 1])[0, 1]
+    assert abs(rho_hat - m.zero_sum_rho(mm, gamma)) < 0.02 and rho_hat >= -1 / (mm - 1) - 0.02
+    assert abs(U.mean(1).var() / ((1 - gamma) ** 2 / mm) - 1) < 0.05
+    v_u = 1 - (2 * gamma - gamma ** 2) / mm
+    assert np.isclose((1 - gamma) ** 2 / mm, v_u / mm * m.design_effect(mm, m.zero_sum_rho(mm, gamma)))
+
+
+def test_geo_randomization_inference_and_wild_bootstrap():
+    m = load(GEO, "geo_variance")
+    rng = np.random.default_rng(164)
+    G = 10
+    perms = m.all_assignments(G, 5)
+    assert perms.shape == (252, G) and np.all(perms.sum(1) == 5)
+    y, geo, t = m.simulate_orders(rng, rng.poisson(50, G) + 5, 0.02, beta=5.0)
+    mm, ybar, _ = m.geo_sums(y, geo, G)
+    p, diff = m.randomization_p(t, mm, ybar, perms)
+    assert np.isclose(p, 2 / 252) and abs(diff - 5) < 1    # only the observed split and its mirror are as extreme
+    assert m.wild_cluster_bootstrap_p(np.column_stack([np.ones(G), t]), mm, ybar, rng=rng)[0] < 0.01
+    # null: p-values roughly uniform
+    ps = []
+    for _ in range(300):
+        y, geo, t = m.simulate_orders(rng, rng.poisson(50, G) + 5, 0.05)
+        mm, ybar, _ = m.geo_sums(y, geo, G)
+        ps.append(m.randomization_p(t, mm, ybar, perms)[0])
+    assert 0.02 < np.mean(np.array(ps) < 0.05) < 0.1

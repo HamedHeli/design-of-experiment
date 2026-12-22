@@ -31,6 +31,7 @@ and underneath them sit the questions every online test must get right before an
 | Can I look at the results every day? | [14.03 Peeking and sequential tests](03-peeking-and-sequential-tests/) |
 | Can I get the same answer with fewer users? | [12 CUPED and CUPAC](../12-variance-reduction-ancova-cuped-cupac/) |
 | Should the allocation adapt while the test runs? | [13 Bandits](../13-adaptive-experiments-bandits/) |
+| Randomizing whole cities or zones: what is the variance of the effect, and how many geos do I need? | [14.10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) |
 
 and on top of them, reading the results:
 
@@ -46,6 +47,7 @@ flowchart LR
         T["14.02 SRM · A/A tests"]
         Q["14.03 Peeking<br/>sequential tests"]
         V["12 CUPED · CUPAC"]
+        GE["14.10 Geo experiments<br/>design effect · CR2"]
     end
     subgraph H["The hard problems"]
         I["14.04 Interference<br/>cluster · switchback"]
@@ -64,6 +66,8 @@ flowchart LR
     N -- "novelty breaks surrogacy" --> M
     M -- "index decides the ramp;<br/>holdout validates it" --> G
     I -- "cluster designs cost power" --> P
+    I -- "randomize geos" --> GE
+    GE -- "power depends on G, not N" --> P
     MT -- "metric roles · conflict patterns" --> MX
     T -- "step 1: trust" --> MX
     N -- "step 4: time" --> MX
@@ -79,6 +83,7 @@ flowchart LR
     click G "07-guardrails-and-ramping/" "Guardrails"
     click MT "08-metrics-search-and-recommendations/" "Metrics"
     click MX "09-mixed-results-playbook/" "Mixed results"
+    click GE "10-geo-experiments-clustered-variance/" "Geo experiments"
 ```
 
 ## The three things most often forgotten: novelty, SRM, CUPED
@@ -102,7 +107,8 @@ effect** (everyone treated vs nobody), and a user-level 50/50 test can be biased
 for limited supply makes the A/B lift too large (in the simulated marketplace, 2× the true effect);
 **network spillover** makes it too small (it misses the spillover entirely). The fix is to randomize clusters
 (cities, friend communities, time slots in a switchback) so the interference stays inside one arm, paying for
-it with a much larger SE.
+it with a much larger SE. How much larger, and how to get honest SEs with few clusters, is
+[14.10](10-geo-experiments-clustered-variance/).
 
 ### Metric alignment ([14.05](05-metric-alignment-surrogate-index/))
 
@@ -156,6 +162,7 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 | [07 Guardrails and ramping](07-guardrails-and-ramping/) | [`guardrails.py`](07-guardrails-and-ramping/guardrails.py) | ~1 s |
 | [08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) | [`metrics.py`](08-metrics-search-and-recommendations/metrics.py) | ~2 s |
 | [09 Mixed results playbook](09-mixed-results-playbook/) | [`mixed_results.py`](09-mixed-results-playbook/mixed_results.py) | ~2 s |
+| [10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) | [`geo_variance.py`](10-geo-experiments-clustered-variance/geo_variance.py) | ~8 s |
 
 Each sub-folder's README explains the method, shows the results of its script and has its own knowledge gap
 and connections. Everything is simulated, with fixed seeds.
