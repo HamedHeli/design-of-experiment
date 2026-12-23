@@ -32,6 +32,7 @@ and underneath them sit the questions every online test must get right before an
 | Can I get the same answer with fewer users? | [12 CUPED and CUPAC](../12-variance-reduction-ancova-cuped-cupac/) |
 | Should the allocation adapt while the test runs? | [13 Bandits](../13-adaptive-experiments-bandits/) |
 | Randomizing whole cities or zones: what is the variance of the effect, and how many geos do I need? | [14.10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) |
+| Two treatments at the same time (billboards on top of digital ads): what does each add, and do they work better together? | [14.12 The 2×2 factorial geo design](12-factorial-geo-design/) |
 
 and on top of them, reading the results:
 
@@ -49,6 +50,7 @@ flowchart LR
         Q["14.03 Peeking<br/>sequential tests"]
         V["12 CUPED · CUPAC"]
         GE["14.10 Geo experiments<br/>design effect · CR2"]
+        FG["14.12 2×2 factorial geo design<br/>A − B · interaction · DiD"]
     end
     subgraph H["The hard problems"]
         I["14.04 Interference<br/>cluster · switchback"]
@@ -70,6 +72,8 @@ flowchart LR
     I -- "cluster designs cost power" --> P
     I -- "randomize geos" --> GE
     GE -- "power depends on G, not N" --> P
+    GE -- "two treatments at once" --> FG
+    V -- "DiD = CUPED with θ = 1" --> FG
     MT -- "metric roles · conflict patterns" --> MX
     MT -- "who the metric weights" --> PU
     PU -- "volume vs user-level conflicts" --> MX
@@ -90,6 +94,7 @@ flowchart LR
     click MX "09-mixed-results-playbook/" "Mixed results"
     click GE "10-geo-experiments-clustered-variance/" "Geo experiments"
     click PU "11-product-metrics-and-power-user-bias/" "Power-user bias"
+    click FG "12-factorial-geo-design/" "2x2 factorial geo design"
 ```
 
 ## The three things most often forgotten: novelty, SRM, CUPED
@@ -170,6 +175,7 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 | [09 Mixed results playbook](09-mixed-results-playbook/) | [`mixed_results.py`](09-mixed-results-playbook/mixed_results.py) | ~2 s |
 | [10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) | [`geo_variance.py`](10-geo-experiments-clustered-variance/geo_variance.py) | ~8 s |
 | [11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) | [`power_users.py`](11-product-metrics-and-power-user-bias/power_users.py) | ~2 s |
+| [12 The 2×2 factorial geo design](12-factorial-geo-design/) | [`factorial_geo.py`](12-factorial-geo-design/factorial_geo.py) | ~1 s |
 
 Each sub-folder's README explains the method, shows the results of its script and has its own knowledge gap
 and connections. Everything is simulated, with fixed seeds.
@@ -206,5 +212,6 @@ and connections. Everything is simulated, with fixed seeds.
   two-arm test is a CRD; stratified assignment is blocking.
 - ← [09 Randomization](../09-randomization-blocking-replication/): what makes every estimate here causal.
 - ← [11 Split-plot](../11-split-plot-and-repeated-measures/): cluster-randomized tests and repeated user-days.
+- ← [04 Factorials](../04-factorial-experiments/) and [05 2-level factorials](../05-two-level-factorials/): two treatments at once in [14.12](12-factorial-geo-design/).
 - ↔ [12 CUPED/CUPAC](../12-variance-reduction-ancova-cuped-cupac/): the variance reduction every online test uses.
 - ↔ [13 Bandits](../13-adaptive-experiments-bandits/): when the allocation itself should adapt.
