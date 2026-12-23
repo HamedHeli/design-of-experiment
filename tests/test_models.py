@@ -686,3 +686,56 @@ def test_power_user_scenarios_volume_vs_user_level():
     # C: everything up and the guardrail passes
     c = m.simulate(rng, 60_000, "C: better for everyone")
     assert all(v[0] > 0 for v in m.analyse(ctrl, c).values()) and m.casual_guardrail(ctrl, c)[0]
+
+
+# 14.12 ------------------------------------------------------------------------------
+FG = "14-online-ab-testing/12-factorial-geo-design"
+
+
+def test_factorial_geo_contrasts_and_design_arithmetic():
+    m = load(FG, "factorial_geo")
+    rng = np.random.default_rng(1212)
+    d = m.simulate(rng, 80, "synergy (better together)")
+    # cell-means regression = raw DiD cell means; HC2 matches a direct per-cell formula
+    means, cov = m.estimate(d, "did")
+    y = d["post"] - d["pre"]
+    raw = np.array([y[d["cell"] == c].mean() for c in m.CELLS])
+    assert np.allclose(means, raw)
+    hc2 = np.array([y[d["cell"] == c].var(ddof=1) / (d["cell"] == c).sum() for c in m.CELLS])
+    assert np.allclose(np.diag(cov), hc2)
+    # every cell gets exactly one geo per block of four
+    assert all((d["cell"] == c).sum() == 20 for c in m.CELLS)
+    # SE ratios 1 : sqrt(2) : 2, and the interaction needs 4x the geos of the main effect
+    f = {k: m.contrast_se_factor(w, 1) for k, w in m.CONTRASTS.items()}
+    assert np.isclose(f["billboards main effect (avg)"], 1) and np.isclose(f["interaction (A - B) - (C - D)"], 2)
+    w = m.CONTRASTS
+    ratio = m.geos_needed(0.03, 0.06, w["interaction (A - B) - (C - D)"]) / m.geos_needed(
+        0.03, 0.06, w["billboards main effect (avg)"])
+    assert 3.8 < ratio < 4.2
+    # truth: A - B = tau_b + tau_bd; interaction = tau_bd
+    t = m.truth("overlap (billboards redundant with digital)")
+    s = m.SCENARIOS["overlap (billboards redundant with digital)"]
+    assert np.isclose(t["billboards | digital on  (A - B)"], s["tau_b"] + s["tau_bd"])
+    assert np.isclose(t["interaction (A - B) - (C - D)"], s["tau_bd"])
+
+
+def test_factorial_geo_unbiased_and_did_beats_post_only():
+    m = load(FG, "factorial_geo")
+    rng = np.random.default_rng(1213)
+    scen = "overlap (billboards redundant with digital)"
+    tr = m.truth(scen)
+    reps = [m.analyse(m.simulate(rng, 80, scen)) for _ in range(300)]
+    for k in m.CONTRASTS:
+        est = np.array([r[k][0] for r in reps])
+        se = np.array([r[k][1] for r in reps])
+        assert abs(est.mean() - tr[k]) < 3 * est.std() / np.sqrt(len(est))
+        assert abs(est.std(ddof=1) / se.mean() - 1) < 0.15
+    d = m.simulate(rng, 80)
+    k = "billboards | digital on  (A - B)"
+    se = {meth: m.analyse(d, meth)[k][1] for meth in ("post", "did", "ancova")}
+    assert se["did"] < se["post"] / 5 and se["ancova"] < 1.1 * se["did"]
+    # without C, A - B is still estimated (tau_b + tau_bd)
+    three = m.three_cell_design(rng, 81, "synergy (better together)")
+    s = m.SCENARIOS["synergy (better together)"]
+    e, se3, _ = three["billboards | digital on  (A - B)"]
+    assert abs(e - (s["tau_b"] + s["tau_bd"])) < 4 * se3
