@@ -5,6 +5,10 @@
 **What is learned:** a coefficient vector `β` in `Y = Xβ + E`, plus an estimate of the noise variance `σ²`,
 so that every later design (CRD, blocks, factorials, Latin squares) can be analysed as a choice of `X`.
 
+**Cheat sheet:** [OLS algebra, standard errors and assumptions](ols-algebra-and-assumptions.md): the estimator and
+its covariance matrix, `SE(β̂ⱼ) = σ̂ / √((n − 1) s²ⱼ (1 − R²ⱼ))` (spread out the design points to shrink the SE),
+what duplicating every row does, SD vs SE, and an assumption → test → fix table.
+
 ## Chapters
 
 | Notes | Covers |
@@ -79,7 +83,12 @@ test, CI and PI for prediction, Box-Cox profile with an approximate 95% interval
 [`robust_se.py`](robust_se.py): HC0/HC1/HC2 and CR0/CR1/CR2 covariance matrices, `t_{G−1}` inference, and a
 simulation of a cluster-randomized treatment.
 
+[`ols_algebra.py`](ols_algebra.py): the [cheat sheet](ols-algebra-and-assumptions.md) in code: `β̂` by the
+normal equations and by `Cov̂(Z)⁻¹ Cov̂(Z, y)`, the SE written through predictor spread and VIF, the exact SE
+ratio after duplicating rows, a simulation of SD vs SE for three spreads of `x`, VIF and Breusch–Pagan.
+
 ```bash
+python 01-linear-models/ols_algebra.py      # ~2 s
 python 01-linear-models/linear_model.py
 python 01-linear-models/robust_se.py        # ~20 s
 ```
@@ -104,8 +113,10 @@ HC does not help: the problem is correlation, not unequal variance. When the tre
 to individual units inside the same clusters, the classic SE is already right (true sd 0.100, classic 0.100,
 CR2 0.099): clustering matters for regressors that are constant, or nearly so, within clusters.
 
-The tests check every number against `statsmodels` (OLS, HC1, HC2 and cluster CR1), and that CR2 with
-one-observation clusters reduces to HC2.
+The tests check every number against `statsmodels` (OLS, HC1, HC2 and cluster CR1, VIF, Breusch–Pagan), that
+CR2 with one-observation clusters reduces to HC2, that the covariance route and the spread/VIF formula for the SE
+agree with `(XᵀX)⁻¹`, and that duplicating rows leaves `β̂` alone and shrinks the SE by exactly
+`√((n − p)/(2n − p))`.
 
 ## Knowledge gap
 

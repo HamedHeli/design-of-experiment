@@ -376,6 +376,65 @@ def test_cr2_with_singleton_clusters_is_hc2():
     assert np.allclose(m.cluster_cov(X, e, np.arange(30), "CR2")[0], m.hc_cov(X, e, "HC2"))
 
 
+def test_ols_algebra_covariance_route_and_duplication():
+    sm = pytest.importorskip("statsmodels.api")
+    m = load("01-linear-models", "ols_algebra")
+    rng = np.random.default_rng(7)
+    n = 12
+    Z = rng.normal(size=(n, 2))
+    X = np.column_stack([np.ones(n), Z])
+    y = X @ [1, 2, -1] + rng.normal(size=n)
+    fit, ref = m.ols(X, y), sm.OLS(y, X).fit()
+    assert np.allclose(fit["beta"], ref.params) and np.allclose(fit["se"], ref.bse)
+    b0, slopes = m.slopes_from_covariances(Z, y)
+    assert np.allclose(np.r_[b0, slopes], fit["beta"])
+    x = rng.normal(size=n)
+    assert np.isclose(m.ols(x[:, None], y)["beta"][0], x @ y / (x @ x))
+    dup = m.ols(*m.duplicate_rows(X, y))
+    assert np.allclose(dup["beta"], fit["beta"])
+    ratio = dup["se"] / fit["se"]
+    assert np.allclose(ratio, m.duplication_se_ratio(n, 3)) and ratio[0] < 1 / np.sqrt(2)
+
+
+def test_se_shrinks_with_predictor_spread_and_tracks_sampling_sd():
+    m = load("01-linear-models", "ols_algebra")
+    rng = np.random.default_rng(8)
+    Z = rng.normal(size=(40, 3))
+    Z[:, 1] += 0.8 * Z[:, 0]
+    X = np.column_stack([np.ones(40), Z])
+    y = X @ [0, 1, 1, 1] + rng.normal(size=40)
+    fit = m.ols(X, y)
+    for j in range(3):
+        assert np.isclose(m.se_from_spread(Z, fit["sigma2"], j), fit["se"][j + 1])
+    Z2 = Z.copy()
+    Z2[:, 2] *= 2
+    assert np.isclose(m.se_from_spread(Z2, fit["sigma2"], 2), fit["se"][3] / 2)
+    narrow, wide = m.sd_vs_se(x_sd=0.5, reps=1500), m.sd_vs_se(x_sd=2.0, reps=1500)
+    assert np.isclose(wide["mean_se"], narrow["mean_se"] / 4, rtol=0.02)
+    for r in (narrow, wide):
+        assert abs(r["sd_of_slopes"] / r["theory_sd"] - 1) < 0.06
+        assert abs(r["mean_se"] / r["theory_sd"] - 1) < 0.03
+        assert r["sd_of_se"] < 0.2 * r["mean_se"]
+
+
+def test_vif_and_breusch_pagan_match_statsmodels():
+    pytest.importorskip("statsmodels.api")
+    from statsmodels.stats.diagnostic import het_breuschpagan
+    from statsmodels.stats.outliers_influence import variance_inflation_factor
+    m = load("01-linear-models", "ols_algebra")
+    rng = np.random.default_rng(9)
+    Z = rng.normal(size=(150, 3))
+    Z[:, 2] = 0.9 * Z[:, 0] + 0.3 * rng.normal(size=150)
+    X = np.column_stack([np.ones(150), Z])
+    ref_vif = [variance_inflation_factor(X, j) for j in range(1, 4)]
+    assert np.allclose(m.vif(Z), ref_vif)
+    y = X @ [1, 1, 0, 0] + rng.normal(size=150) * np.exp(0.7 * Z[:, 0])
+    e = m.ols(X, y)["resid"]
+    lm, p = m.breusch_pagan(X, e)
+    ref = het_breuschpagan(e, X)
+    assert np.isclose(lm, ref[0]) and np.isclose(p, ref[1]) and p < 0.01
+
+
 def test_cluster_by_user_matches_delta_method():
     m = load("12-variance-reduction-ancova-cuped-cupac", "cluster_randomized")
     r = load("01-linear-models", "robust_se")
