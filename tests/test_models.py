@@ -648,3 +648,41 @@ def test_geo_randomization_inference_and_wild_bootstrap():
         mm, ybar, _ = m.geo_sums(y, geo, G)
         ps.append(m.randomization_p(t, mm, ybar, perms)[0])
     assert 0.02 < np.mean(np.array(ps) < 0.05) < 0.1
+
+
+# 14.11 ------------------------------------------------------------------------------
+PU = "14-online-ab-testing/11-product-metrics-and-power-user-bias"
+
+
+def test_power_user_ratio_se_and_weights():
+    m = load(PU, "power_users")
+    rng = np.random.default_rng(171)
+    assert m.weekly_equivalents() == 126
+    # delta-method SE of sum(num)/sum(den) matches the spread over replications
+    reps = [m.ratio_and_se(a["successes"], a["sessions"]) for a in (m.simulate(rng, 4000) for _ in range(300))]
+    est, se = np.array(reps).T
+    assert abs(est.std(ddof=1) / se.mean() - 1) < 0.12
+    # power users: 10% of users, most of the minutes; log and capping shrink their weight
+    w = m.implied_weights(m.simulate(rng, 50_000))
+    assert w["power"]["minutes"] > 0.6 and w["casual"]["minutes"] < 0.06
+    assert w["power"]["log_minutes"] < w["power"]["capped"] < w["power"]["minutes"]
+
+
+def test_power_user_scenarios_volume_vs_user_level():
+    m = load(PU, "power_users")
+    rng = np.random.default_rng(172)
+    ctrl = m.simulate(rng, 60_000)
+    # A/A: nothing is wildly significant
+    aa = m.analyse(ctrl, m.simulate(rng, 60_000))
+    assert all(p > 1e-4 for _, _, p in aa.values())
+    # A: volume up, user-level down, casual guardrail fails
+    a = m.simulate(rng, 60_000, "A: tuned for heavy listeners")
+    ra = m.analyse(ctrl, a)
+    assert ra["minutes per user"][0] > 0 and ra["users with >= 1 success"][0] < 0
+    assert not m.casual_guardrail(ctrl, a)[0]
+    # B: minutes inflated, per-user success flat
+    rb = m.analyse(ctrl, m.simulate(rng, 60_000, "B: autoplay keeps playing"))
+    assert rb["minutes per user"][0] > 0.1 and abs(rb["per-user success rate"][0]) < 0.02
+    # C: everything up and the guardrail passes
+    c = m.simulate(rng, 60_000, "C: better for everyone")
+    assert all(v[0] > 0 for v in m.analyse(ctrl, c).values()) and m.casual_guardrail(ctrl, c)[0]
