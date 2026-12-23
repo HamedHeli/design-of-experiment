@@ -107,6 +107,10 @@ New to the statistics? Start with [Basics](basics-variance-and-standard-errors/)
 vs standard error, why variances add when you subtract, and pooled vs Welch standard errors, with
 [hand-calculated worked examples](basics-variance-and-standard-errors/worked-examples.md).
 
+Need the regression algebra? The [OLS cheat sheet](01-linear-models/ols-algebra-and-assumptions.md) has
+`β̂`, its covariance matrix and SEs, why more spread in a predictor means a smaller SE, what duplicating rows does,
+SD vs SE, and a table of assumptions with how to test each and what to do when it fails.
+
 Running an A/B test? Start with [14 Online A/B testing](14-online-ab-testing/): its
 [design checklist](14-online-ab-testing/README.md#the-three-things-most-often-forgotten-novelty-srm-cuped) covers the three
 things most often forgotten (the **novelty effect**, the **sample ratio mismatch (SRM) check** and **CUPED** for
@@ -121,7 +125,7 @@ If the nodes are not clickable in your viewer (GitHub sometimes disables Mermaid
 | --- | --- | --- | --- |
 | [Basics: variance, SD, SE](basics-variance-and-standard-errors/) | used throughout | variance rules, SD vs SE, n − 1, variance of a difference, pooled vs Welch, paired, contrasts, proportions, % lift | [`basics.py`](basics-variance-and-standard-errors/basics.py) |
 | [00 Introduction and principles](00-introduction-and-principles/) | 1 | features of a designed experiment, units, factors, levels, replication; historical examples | [`observational_vs_randomized.py`](00-introduction-and-principles/observational_vs_randomized.py) |
-| [01 Linear models](01-linear-models/) | 2 | least squares, ANOVA, t and F tests, extra sum of squares, prediction intervals, Box-Cox, residuals, HC and cluster-robust SEs | [`linear_model.py`](01-linear-models/linear_model.py), [`robust_se.py`](01-linear-models/robust_se.py) |
+| [01 Linear models](01-linear-models/) | 2 | least squares, ANOVA, t and F tests, extra sum of squares, prediction intervals, Box-Cox, residuals, HC and cluster-robust SEs; an [OLS algebra and assumptions cheat sheet](01-linear-models/ols-algebra-and-assumptions.md) (SE from the spread of x, duplicated rows, SD vs SE, assumption tests and fixes) | [`linear_model.py`](01-linear-models/linear_model.py), [`robust_se.py`](01-linear-models/robust_se.py), [`ols_algebra.py`](01-linear-models/ols_algebra.py) |
 | [02 Completely randomized designs](02-completely-randomized-designs/) | 3 | one-way ANOVA, three regression codings, contrasts, orthogonal polynomial contrasts | [`crd.py`](02-completely-randomized-designs/crd.py) |
 | [03 Randomized blocks and 2-way factorials](03-randomized-blocks-and-two-way/) | 4 | RBD, balance, relative efficiency, Tukey non-additivity, replicated 2-way factorial | [`rbd.py`](03-randomized-blocks-and-two-way/rbd.py) |
 | [04 Factorial experiments](04-factorial-experiments/) | 5 | interaction effects, multi-way ANOVA, 1-DF main and interaction contrasts, polynomial model | [`factorial.py`](04-factorial-experiments/factorial.py) |
@@ -180,7 +184,7 @@ Each folder lists its own gaps. Four themes recur often enough to plan study aro
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python 05-two-level-factorials/two_level.py                 # any file runs on its own and prints its results
-python -m pytest -q                                          # 51 checks against statsmodels, scipy, enumeration and closed forms
+python -m pytest -q                                          # 54 checks against statsmodels, scipy, enumeration and closed forms
 ```
 
 Every script finishes in a few seconds on a laptop CPU except `robust_se.py` (~20 s), `cupac.py` (~25 s: it fits
