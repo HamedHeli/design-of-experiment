@@ -39,6 +39,7 @@ and on top of them, reading the results:
 | --- | --- |
 | Which metrics does a search or recommendation test report, and what role does each play? Why can CTR rise while reformulation rises and conversion falls? | [14.08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) |
 | Some metrics went up, others down. What do I do? (SRM, significance, CIs vs a practical threshold, novelty, root cause, decision) | [14.09 Mixed results playbook](09-mixed-results-playbook/) |
+| Adoption, engagement, session length, retention, skip rate: which leads, which lags? Why can total minutes rise while most users are worse off, and how do I stop power users from deciding the test? | [14.11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) |
 
 ```mermaid
 flowchart LR
@@ -58,6 +59,7 @@ flowchart LR
     subgraph R["Reading the results"]
         MT["14.08 Metrics<br/>CTR · reformulation · dwell"]
         MX["14.09 Mixed results<br/>problem → root cause"]
+        PU["14.11 Product metrics<br/>power-user bias"]
     end
     P -- "A/A tests check the SE" --> T
     V -- "smaller σ², smaller N" --> P
@@ -69,6 +71,9 @@ flowchart LR
     I -- "randomize geos" --> GE
     GE -- "power depends on G, not N" --> P
     MT -- "metric roles · conflict patterns" --> MX
+    MT -- "who the metric weights" --> PU
+    PU -- "volume vs user-level conflicts" --> MX
+    PU -- "casual-tier guardrail" --> G
     T -- "step 1: trust" --> MX
     N -- "step 4: time" --> MX
     M -- "drivers vs goal" --- MT
@@ -84,6 +89,7 @@ flowchart LR
     click MT "08-metrics-search-and-recommendations/" "Metrics"
     click MX "09-mixed-results-playbook/" "Mixed results"
     click GE "10-geo-experiments-clustered-variance/" "Geo experiments"
+    click PU "11-product-metrics-and-power-user-bias/" "Power-user bias"
 ```
 
 ## The three things most often forgotten: novelty, SRM, CUPED
@@ -163,6 +169,7 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 | [08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) | [`metrics.py`](08-metrics-search-and-recommendations/metrics.py) | ~2 s |
 | [09 Mixed results playbook](09-mixed-results-playbook/) | [`mixed_results.py`](09-mixed-results-playbook/mixed_results.py) | ~2 s |
 | [10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) | [`geo_variance.py`](10-geo-experiments-clustered-variance/geo_variance.py) | ~8 s |
+| [11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) | [`power_users.py`](11-product-metrics-and-power-user-bias/power_users.py) | ~2 s |
 
 Each sub-folder's README explains the method, shows the results of its script and has its own knowledge gap
 and connections. Everything is simulated, with fixed seeds.
