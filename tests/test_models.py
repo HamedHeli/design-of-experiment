@@ -580,3 +580,40 @@ def test_mixed_results_playbook_checks_and_decision():
     assert succ["lift_w1"] < 0 < succ["lift_w2"] and succ["time"] == "primacy (recovering)"
     keep = rng.random(n) > 0.05
     assert m.analyse(ctrl, [m.subset(w, keep) for w in trt])["decision"].startswith("STOP")
+
+
+# table of tests ---------------------------------------------------------------------
+def test_table_hotelling_reduces_to_t_when_p_is_1():
+    m = load("table-of-tests", "table_of_tests")
+    rng = np.random.default_rng(3)
+    x, y = rng.normal(0, 1, 15), rng.normal(0.7, 1, 20)
+    t2, f, p = m.hotelling_two_sample(x[:, None], y[:, None])
+    t = stats.ttest_ind(x, y)
+    assert np.isclose(t2, t.statistic ** 2) and np.isclose(p, t.pvalue)
+    d = rng.normal(0.4, 1, 12)
+    t2p, _, pp = m.hotelling_paired(d[:, None])
+    tp = stats.ttest_1samp(d, 0)
+    assert np.isclose(t2p, tp.statistic ** 2) and np.isclose(pp, tp.pvalue)
+
+
+def test_table_binary_tests_match_references():
+    m = load("table-of-tests", "table_of_tests")
+    # McNemar exact = binomial test on discordant pairs; Cochran's Q with k = 2 = McNemar chi^2
+    assert np.isclose(m.mcnemar(3, 11), stats.binomtest(3, 14, 0.5).pvalue)
+    pairs = np.array([[1, 0]] * 3 + [[0, 1]] * 11 + [[1, 1]] * 6 + [[0, 0]] * 5)
+    q, pq = m.cochran_q(pairs)
+    assert np.isclose(q, (3 - 11) ** 2 / 14) and np.isclose(pq, m.mcnemar(3, 11, exact=False))
+
+
+def test_table_rank_estimators_and_run():
+    m = load("table-of-tests", "table_of_tests")
+    rng = np.random.default_rng(4)
+    x = rng.standard_cauchy(30)
+    y = rng.standard_cauchy(30) + 2.0
+    est, (lo, hi) = m.hodges_lehmann_shift(x, y)
+    assert np.isclose(est, np.median((y[None, :] - x[:, None]).ravel())) and lo < est < hi
+    cover = [lo < 1.0 < hi for lo, hi in (m.hodges_lehmann_paired(rng.laplace(1.0, 1.0, 40))[1]
+                                         for _ in range(400))]
+    assert 0.92 < np.mean(cover) < 0.98
+    table = m.run_table()
+    assert len(table) == 9 and all(len(cols) == 5 for cols in table.values())

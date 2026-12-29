@@ -29,6 +29,7 @@ carries over.
 ```mermaid
 flowchart LR
     BA["Basics<br/>variance · SD vs SE · pooled vs Welch"]
+    TT["Table of tests<br/>normal · multivariate · binary · rank · permutation"]
     I["00 Introduction<br/>comparative · controlled · randomized"]
     subgraph A["Part I: Analysis (ch. 2–6)"]
         LM["01 Linear models<br/>least squares · ANOVA · F tests · Box-Cox"]
@@ -54,6 +55,8 @@ flowchart LR
     end
 
     BA -- "every test is estimate / SE" --> LM
+    BA -- "drop normality, keep the question" --> TT
+    TT -- "permutation tests" --- CM
     BA -- "pooled variance = MS(Residual)" --> CRD
     BA -- "Var(Y − θX) = Var(Y)(1 − ρ²)" --> VR
     I -- "every analysis is a linear model" --> LM
@@ -83,6 +86,7 @@ flowchart LR
     MAB -- "adapt the allocation or fix it" --- AB
 
     click BA "basics-variance-and-standard-errors/" "Basics"
+    click TT "table-of-tests/" "Table of tests"
     click I "00-introduction-and-principles/" "Introduction"
     click LM "01-linear-models/" "Linear models"
     click CRD "02-completely-randomized-designs/" "Completely randomized designs"
@@ -104,6 +108,10 @@ New to the statistics? Start with [Basics](basics-variance-and-standard-errors/)
 vs standard error, why variances add when you subtract, and pooled vs Welch standard errors, with
 [hand-calculated worked examples](basics-variance-and-standard-errors/worked-examples.md).
 
+Need the right test? The [table of tests](table-of-tests/) maps every normal-theory method (2-sample t,
+Welch, paired t, one-way ANOVA, randomized block ANOVA, regression) to its multivariate-normal, binary, rank
+and permutation/bootstrap counterparts, with the assumptions of each.
+
 Running an A/B test? Start with [14 Online A/B testing](14-online-ab-testing/): its
 [design checklist](14-online-ab-testing/README.md#the-three-things-most-often-forgotten-novelty-srm-cuped) covers the three
 things most often forgotten (the **novelty effect**, the **sample ratio mismatch (SRM) check** and **CUPED** for
@@ -117,6 +125,7 @@ If the nodes are not clickable in your viewer (GitHub sometimes disables Mermaid
 | Topic folder | Chapter (notes) | Methods explained | Code in this repo |
 | --- | --- | --- | --- |
 | [Basics: variance, SD, SE](basics-variance-and-standard-errors/) | used throughout | variance rules, SD vs SE, n − 1, variance of a difference, pooled vs Welch, paired, contrasts, proportions, % lift | [`basics.py`](basics-variance-and-standard-errors/basics.py) |
+| [Table of tests](table-of-tests/) | used throughout | t, Welch, paired t, ANOVA, RBD, regression vs Hotelling T², MANOVA, χ², Fisher, McNemar, Cochran's Q, logistic regression, Mann–Whitney, Hodges–Lehmann, Brunner–Munzel, signed-rank, Kruskal–Wallis, Friedman, Theil–Sen, permutation and bootstrap, each with its assumptions | [`table_of_tests.py`](table-of-tests/table_of_tests.py) |
 | [00 Introduction and principles](00-introduction-and-principles/) | 1 | features of a designed experiment, units, factors, levels, replication; historical examples | [`observational_vs_randomized.py`](00-introduction-and-principles/observational_vs_randomized.py) |
 | [01 Linear models](01-linear-models/) | 2 | least squares, ANOVA, t and F tests, extra sum of squares, prediction intervals, Box-Cox, residuals, HC and cluster-robust SEs | [`linear_model.py`](01-linear-models/linear_model.py), [`robust_se.py`](01-linear-models/robust_se.py) |
 | [02 Completely randomized designs](02-completely-randomized-designs/) | 3 | one-way ANOVA, three regression codings, contrasts, orthogonal polynomial contrasts | [`crd.py`](02-completely-randomized-designs/crd.py) |
@@ -177,7 +186,7 @@ Each folder lists its own gaps. Four themes recur often enough to plan study aro
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python 05-two-level-factorials/two_level.py                 # any file runs on its own and prints its results
-python -m pytest -q                                          # 43 checks against statsmodels, scipy, enumeration and closed forms
+python -m pytest -q                                          # 46 checks against statsmodels, scipy, enumeration and closed forms
 ```
 
 Every script finishes in a few seconds on a laptop CPU except `robust_se.py` (~20 s), `cupac.py` (~25 s: it fits
@@ -188,6 +197,7 @@ gradient-boosted trees), `cluster_randomized.py` (~50 s) and `bandits.py` (~10 s
 ```
 .
 ├── basics-variance-and-standard-errors/     start here: SD vs SE, variance of a difference, pooling
+├── table-of-tests/                          normal method → multivariate / binary / rank / permutation, with assumptions
 ├── 00-introduction-and-principles/          each folder: README.md + one or more runnable .py files
 ├── 01-linear-models/
 ├── 02-completely-randomized-designs/
