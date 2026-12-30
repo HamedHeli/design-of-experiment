@@ -40,7 +40,7 @@ and on top of them, reading the results:
 | --- | --- |
 | Which metrics does a search or recommendation test report, and what role does each play? Why can CTR rise while reformulation rises and conversion falls? | [14.08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) |
 | Some metrics went up, others down. What do I do? (SRM, significance, CIs vs a practical threshold, novelty, root cause, decision) | [14.09 Mixed results playbook](09-mixed-results-playbook/) |
-| Adoption, engagement, session length, retention, skip rate: which leads, which lags? Why can total minutes rise while most users are worse off, and how do I stop power users from deciding the test? | [14.11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) |
+| Adoption, engagement, session length, retention, skip rate: which leads, which lags? Why can total minutes rise while most users are worse off, and how do I stop power users from deciding the test? Is my "retention" metric really conversion? | [14.11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) |
 | Comparing two rankers (search, feed, recommendations): can one page show both and let the clicks decide? Why does it need less traffic, and what can it not measure? | [14.13 Interleaving](13-interleaving-rankers/) |
 
 ```mermaid
