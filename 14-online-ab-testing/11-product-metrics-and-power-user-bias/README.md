@@ -6,6 +6,8 @@
 retention, skip rate and latency) and the role each plays; why a volume metric such as total listening minutes
 is quietly a vote **weighted by usage**, so a few intensive users can decide an experiment; and how to design
 metrics (user-level aggregation, stratified guardrails, log-scaling and capping) that do not ignore casual users.
+Also: why retention needs two time windows (a cohort $T_0$ and a later $T_1$) while conversion uses one,
+and why counting `confirmed` instead of `completed` bookings inflates the metric.
 
 ## Sources
 
@@ -115,6 +117,40 @@ Watch-outs for the fixes themselves:
 - **Tier guardrails cost power.** The casual tier is large in users but each user carries little signal, so size
   the test for the tier-level comparison, and count the tier tests in the multiple-testing plan
   ([14.07](../07-guardrails-and-ramping/), [14.09](../09-mixed-results-playbook/)).
+
+## 4. Retention is not conversion: anchor the user in time
+
+A common slip when defining "retention" for a booking (or any transactional) product:
+
+> "Users with at least one event in quarter Q who have a confirmed booking in the same Q."
+
+That is **conversion**, not retention. It measures in-quarter search-to-book conversion (activation): did a
+user who showed up also transact in the same window? It says nothing about whether users **come back** over
+time.
+
+| | Conversion (activation) | Retention |
+| --- | --- | --- |
+| Question | Did users who arrived in a period act in that period? | Did users who acted before come back later? |
+| Time anchor | **One** window: event and outcome both in Q | **Two** windows: a cohort period $T_0$ and a later period $T_1$ |
+| Denominator | Users with ≥ 1 event (search, visit) in Q | Users who completed the qualifying action in $T_0$ |
+| Numerator | Of those, users with a booking in Q | Of those, users who completed **another** booking in $T_1$ |
+| Speed | Fast (moves within the test) | Slow, lagging ([14.05](../05-metric-alignment-surrogate-index/)) |
+| Role | Leading / driver | Lagging outcome (north star) |
+
+A correct retention definition anchors each user in an earlier period and asks whether they return later:
+
+$$\text{Retention}(T_0 \to T_1) = \frac{\#\{\text{guests who completed a booking in } T_0 \text{ and another in } T_1\}}{\#\{\text{guests who completed a booking in } T_0\}}$$
+
+For example: of guests who completed a booking in cohort $T_0$ (say Q3 last year, or the window 180 days
+before), what % completed another booking in $T_1$?
+
+### Problem → root cause: "confirmed" vs "completed"
+
+| Problem (what you see) | Root cause | How to diagnose | What to do |
+| --- | --- | --- | --- |
+| **Q3 bookings / retention jump right after a flexible-cancellation launch (e.g. on August 1)** | the metric counts `confirmed` bookings; free cancellation lets guests book more freely and **cancel closer to check-in**, so confirmations rise without more stays | compare `confirmed` vs `completed` counts by week; cancellation rate by days-to-check-in; split before and after the launch date | count only `completed` stays (check-out happened) |
+| **The most recent cohort looks better (or worse) than older ones** | **right-censoring**: bookings whose `checkin_date` is still in the future have not had the chance to cancel or complete | the share of a cohort's bookings with `checkin_date` after the analysis date | only count bookings whose check-in (or the cancellation deadline) is before the analysis date; or wait until the window closes, as for Dn retention in section 1 |
+| **"Retention" moves within a two-week test** | it is really in-period conversion (one window), not return behaviour | does the definition have a $T_0$ cohort and a later $T_1$? | rename it conversion; measure retention on a cohort with a closed $T_1$ window, or use a surrogate ([14.05](../05-metric-alignment-surrogate-index/)) |
 
 ## Code in this folder
 
