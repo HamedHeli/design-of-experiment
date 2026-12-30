@@ -129,7 +129,7 @@ with the delta method because the user is the randomization unit ([14.01](../01-
 **What this folder leaves out**
 
 - **Interleaving** (Chapelle et al. 2012): for rankers, mixing both rankings into one result list is 10–100×
-  more sensitive than an A/B test on CTR.
+  more sensitive than an A/B test on CTR. Now covered in [14.13](../13-interleaving-rankers/).
 - **Offline relevance metrics** (NDCG, MRR from human ratings) and how well they predict online metrics.
 - **Learning a weighted OEC** from many drivers (e.g. by regressing long-term retention on short-term metrics,
   which is the surrogate index of [14.05](../05-metric-alignment-surrogate-index/)).
