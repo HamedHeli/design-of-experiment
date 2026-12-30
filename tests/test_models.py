@@ -798,3 +798,54 @@ def test_factorial_geo_unbiased_and_did_beats_post_only():
     s = m.SCENARIOS["synergy (better together)"]
     e, se3, _ = three["billboards | digital on  (A - B)"]
     assert abs(e - (s["tau_b"] + s["tau_bd"])) < 4 * se3
+
+
+# 14.13 ------------------------------------------------------------------------------
+IL = "14-online-ab-testing/13-interleaving-rankers"
+
+
+def test_team_draft_worked_example_and_random_click_fairness():
+    m = load(IL, "interleaving")
+    rng = np.random.default_rng(1313)
+    page, team = m.team_draft([1, 2, 3, 4], [2, 5, 1, 6], 4, rng, coins=[True, True])
+    assert page == [1, 2, 3, 5] and team == ["A", "B", "A", "B"]
+    assert m.tdi_outcome(team, [d in (3, 5) for d in page]) == 0          # one click each: a tie
+    # every page is a permutation of distinct docs, and each round gives one slot to each team
+    for _ in range(200):
+        a, b = list(rng.permutation(12)), list(rng.permutation(12))
+        page, team = m.team_draft(a, b, 10, rng)
+        assert len(set(page)) == 10 and team.count("A") == team.count("B") == 5
+    # random clicks: team draft is fair, balanced interleaving is not, on the same pair
+    a, b = [0, 1, 2, 3], [1, 2, 3, 0]
+    assert abs(m.expected_outcome_random_clicks(a, b, 4, "tdi")) < 1e-12
+    assert m.expected_outcome_random_clicks(a, b, 4, "balanced") > 0.2
+
+
+def test_probabilistic_interleaving_credit_is_exact_and_fair():
+    m = load(IL, "interleaving")
+    rng = np.random.default_rng(1314)
+    for _ in range(50):
+        q = rng.random(8)
+        cl = list(rng.random(8) < 0.5)
+        assert np.isclose(m.pi_outcome(q, cl), m.pi_outcome_bruteforce(q, cl))
+    # q is the exact posterior P(slot from A | page): with identical rankers every q is 1/2
+    page, q = m.probabilistic(list(range(10)), list(range(10)), 6, rng)
+    assert np.allclose(q, 0.5) and len(set(page)) == 6
+    # random clicks (independent of the docs): the mean PI outcome is ~0 even for very different rankers
+    a, b = list(range(10)), list(range(10))[::-1]
+    o = []
+    for _ in range(4000):
+        page, q = m.probabilistic(a, b, 6, rng)
+        o.append(m.pi_outcome(q, list(rng.random(6) < 0.3)))
+    assert abs(np.mean(o)) < 4 * np.std(o) / np.sqrt(len(o))
+
+
+def test_interleaving_needs_less_traffic_and_agrees_in_direction():
+    m = load(IL, "interleaving")
+    rng = np.random.default_rng(1315)
+    s = m.simulate(rng, 4000, 1.0, 0.6, methods=("tdi",))
+    assert s["tdi"].mean() > 4 * s["tdi"].std() / np.sqrt(4000)               # B (better) wins
+    n_ab = m.n_needed_ab(s["sat_A"].mean(), s["sat_B"].mean())
+    assert m.n_needed_interleaving(s["tdi"]) < n_ab / 2
+    r = m.simulate(rng, 4000, 0.6, 1.0, methods=("tdi",))                      # roles swapped: A wins
+    assert r["tdi"].mean() < -4 * r["tdi"].std() / np.sqrt(4000)

@@ -52,7 +52,7 @@ flowchart LR
     subgraph N["Beyond the notes"]
         VR["12 ANCOVA · CUPED · CUPAC<br/>covariate adjustment for A/B tests"]
         MAB["13 Adaptive experiments<br/>explore vs exploit · ε-greedy · Thompson"]
-        AB["14 Online A/B testing<br/>interference · surrogate index · novelty<br/>guardrails · SRM · sequential tests<br/>metrics · mixed results · geo experiments<br/>power-user bias · 2×2 factorial geo design"]
+        AB["14 Online A/B testing<br/>interference · surrogate index · novelty<br/>guardrails · SRM · sequential tests<br/>metrics · mixed results · geo experiments<br/>power-user bias · 2×2 factorial geo design<br/>interleaving for rankers"]
     end
 
     BA -- "every test is estimate / SE" --> LM
@@ -138,7 +138,7 @@ If the nodes are not clickable in your viewer (GitHub sometimes disables Mermaid
 | [11 Split-plot and repeated measures](11-split-plot-and-repeated-measures/) | 12 | whole-plot and sub-plot factors, two error strata, repeated measures | [`split_plot.py`](11-split-plot-and-repeated-measures/split_plot.py) |
 | [12 ANCOVA, CUPED, CUPAC](12-variance-reduction-ancova-cuped-cupac/) | beyond the notes (10.6) | ANCOVA, Lin's estimator, CUPED, CUPAC with historical and cross-fitted models, cluster-robust SEs for cluster-randomized and session-level tests | [`ancova.py`](12-variance-reduction-ancova-cuped-cupac/ancova.py), [`cuped.py`](12-variance-reduction-ancova-cuped-cupac/cuped.py), [`cupac.py`](12-variance-reduction-ancova-cuped-cupac/cupac.py), [`cluster_randomized.py`](12-variance-reduction-ancova-cuped-cupac/cluster_randomized.py) |
 | [13 Adaptive experiments: bandits](13-adaptive-experiments-bandits/) | beyond the notes | exploration/exploitation trade-off, regret, epsilon-greedy (fixed and decaying), Thompson sampling, UCB1, bias and precision after adaptive allocation | [`bandits.py`](13-adaptive-experiments-bandits/bandits.py) |
-| [14 Online A/B testing](14-online-ab-testing/) | beyond the notes | twelve parts: power, MDE and the delta method for ratio metrics; SRM and A/A tests; peeking, group sequential boundaries and always-valid p-values; interference (marketplace and network spillovers, cluster randomization); metric alignment with the surrogate index and long-term holdouts; novelty and primacy effects; guardrails, non-inferiority and staged ramps; search and recommendation metrics (CTR, reformulation, dwell, conversion) and why they conflict; a problem → root-cause playbook for mixed results; geo experiments (design effect, sandwich SEs, CR2, wild cluster bootstrap, randomization inference, matched pairs); product metrics (adoption, engagement, session length, retention, skip rate) and how power users hijack volume metrics (user-level aggregation, tier guardrails, log-scaling and capping); a 2×2 factorial geo design for two treatments at once (simple effects, interaction, difference in differences) | one script per part, e.g. [`surrogate_index.py`](14-online-ab-testing/05-metric-alignment-surrogate-index/surrogate_index.py), [`mixed_results.py`](14-online-ab-testing/09-mixed-results-playbook/mixed_results.py) |
+| [14 Online A/B testing](14-online-ab-testing/) | beyond the notes | thirteen parts: power, MDE and the delta method for ratio metrics; SRM and A/A tests; peeking, group sequential boundaries and always-valid p-values; interference (marketplace and network spillovers, cluster randomization); metric alignment with the surrogate index and long-term holdouts; novelty and primacy effects; guardrails, non-inferiority and staged ramps; search and recommendation metrics (CTR, reformulation, dwell, conversion) and why they conflict; a problem → root-cause playbook for mixed results; geo experiments (design effect, sandwich SEs, CR2, wild cluster bootstrap, randomization inference, matched pairs); product metrics (adoption, engagement, session length, retention, skip rate) and how power users hijack volume metrics (user-level aggregation, tier guardrails, log-scaling and capping); a 2×2 factorial geo design for two treatments at once (simple effects, interaction, difference in differences); interleaving for comparing rankers (team draft, balanced, probabilistic; ties; the variance of the difference and where the traffic saving comes from) | one script per part, e.g. [`surrogate_index.py`](14-online-ab-testing/05-metric-alignment-surrogate-index/surrogate_index.py), [`mixed_results.py`](14-online-ab-testing/09-mixed-results-playbook/mixed_results.py) |
 
 Chapter 13 of the notes holds exercise solutions and has no folder.
 
@@ -209,7 +209,7 @@ gradient-boosted trees), `cluster_randomized.py` (~50 s) and `bandits.py` (~10 s
 ├── 11-split-plot-and-repeated-measures/
 ├── 12-variance-reduction-ancova-cuped-cupac/
 ├── 13-adaptive-experiments-bandits/
-├── 14-online-ab-testing/                    overview README + 12 parts (01-power … 12-factorial-geo), each README + .py
+├── 14-online-ab-testing/                    overview README + 13 parts (01-power … 13-interleaving), each README + .py
 ├── tests/test_models.py                     correctness checks for every implementation
 └── requirements.txt
 ```

@@ -41,6 +41,7 @@ and on top of them, reading the results:
 | Which metrics does a search or recommendation test report, and what role does each play? Why can CTR rise while reformulation rises and conversion falls? | [14.08 Metrics for search and recommendations](08-metrics-search-and-recommendations/) |
 | Some metrics went up, others down. What do I do? (SRM, significance, CIs vs a practical threshold, novelty, root cause, decision) | [14.09 Mixed results playbook](09-mixed-results-playbook/) |
 | Adoption, engagement, session length, retention, skip rate: which leads, which lags? Why can total minutes rise while most users are worse off, and how do I stop power users from deciding the test? | [14.11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) |
+| Comparing two rankers (search, feed, recommendations): can one page show both and let the clicks decide? Why does it need less traffic, and what can it not measure? | [14.13 Interleaving](13-interleaving-rankers/) |
 
 ```mermaid
 flowchart LR
@@ -62,6 +63,7 @@ flowchart LR
         MT["14.08 Metrics<br/>CTR · reformulation · dwell"]
         MX["14.09 Mixed results<br/>problem → root cause"]
         PU["14.11 Product metrics<br/>power-user bias"]
+        IL["14.13 Interleaving<br/>team draft · Var(B − A)"]
     end
     P -- "A/A tests check the SE" --> T
     V -- "smaller σ², smaller N" --> P
@@ -78,6 +80,8 @@ flowchart LR
     MT -- "who the metric weights" --> PU
     PU -- "volume vs user-level conflicts" --> MX
     PU -- "casual-tier guardrail" --> G
+    MT -- "clicks as credit" --> IL
+    IL -- "filter first, A/B decides" --> G
     T -- "step 1: trust" --> MX
     N -- "step 4: time" --> MX
     M -- "drivers vs goal" --- MT
@@ -95,6 +99,7 @@ flowchart LR
     click GE "10-geo-experiments-clustered-variance/" "Geo experiments"
     click PU "11-product-metrics-and-power-user-bias/" "Power-user bias"
     click FG "12-factorial-geo-design/" "2x2 factorial geo design"
+    click IL "13-interleaving-rankers/" "Interleaving"
 ```
 
 ## The three things most often forgotten: novelty, SRM, CUPED
@@ -176,6 +181,7 @@ few users see it: in the simulation the ramp exposes 7× fewer user-days to a bu
 | [10 Geo experiments and clustered variance](10-geo-experiments-clustered-variance/) | [`geo_variance.py`](10-geo-experiments-clustered-variance/geo_variance.py) | ~8 s |
 | [11 Product metrics and power-user bias](11-product-metrics-and-power-user-bias/) | [`power_users.py`](11-product-metrics-and-power-user-bias/power_users.py) | ~2 s |
 | [12 The 2×2 factorial geo design](12-factorial-geo-design/) | [`factorial_geo.py`](12-factorial-geo-design/factorial_geo.py) | ~1 s |
+| [13 Interleaving for comparing rankers](13-interleaving-rankers/) | [`interleaving.py`](13-interleaving-rankers/interleaving.py) | ~20 s |
 
 Each sub-folder's README explains the method, shows the results of its script and has its own knowledge gap
 and connections. Everything is simulated, with fixed seeds.
